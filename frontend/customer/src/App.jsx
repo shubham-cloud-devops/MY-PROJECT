@@ -1,7 +1,21 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./App.css";
+
 const API = "/api/";
+
+const fallbackImages = {
+  Mobiles: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700",
+  Electronics: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700",
+  Fashion: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700",
+  Home: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=700",
+};
+
+const money = (value) =>
+  Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 0,
+  });
+
 function App() {
   const [products, setProducts] = useState([]);
   const [cart, setCart] = useState([]);
@@ -12,61 +26,113 @@ function App() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [ordering, setOrdering] = useState(false);
+  const [sort, setSort] = useState("featured");
+  const [cartOpen, setCartOpen] = useState(false);
 
-  const loadProducts = () => {
-    fetch(`${API}products/`)
-      .then((r) => {
-        if (!r.ok) throw new Error("API request failed");
-        return r.json();
-      })
-      .then(setProducts)
-      .catch(() => setMessage("Could not load products. Check backend connection."))
-      .finally(() => setLoading(false));
+  const loadProducts = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${API}products/`);
+      if (!response.ok) throw new Error("Unable to load products");
+      const data = await response.json();
+      setProducts(data);
+    } catch (error) {
+      setMessage("Could not load products. Please check the backend.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadProducts();
   }, []);
 
+  const categories = [
+    "All",
+    "Mobiles",
+    "Electronics",
+    "Fashion",
+    "Home",
+  ];
+
+  const filteredProducts = useMemo(() => {
+    let result = products.filter((product) => {
+      const matchesSearch = product.name
+        .toLowerCase()
+        .includes(search.toLowerCase());
+
+      const matchesCategory =
+        category === "All" || product.category_name === category;
+
+      return matchesSearch && matchesCategory;
+    });
+
+    if (sort === "low") {
+      result.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (sort === "high") {
+      result.sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (sort === "rating") {
+      result.sort((a, b) => Number(b.rating) - Number(a.rating));
+    }
+
+    return result;
+  }, [products, search, category, sort]);
+
   const addToCart = (product) => {
+    if (Number(product.stock) <= 0) {
+      setMessage("This product is currently out of stock.");
+      return;
+    }
+
     setCart((old) => {
       const found = old.find((item) => item.id === product.id);
+
       if (found) {
         return old.map((item) =>
           item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? {
+                ...item,
+                quantity: Math.min(item.quantity + 1, Number(product.stock)),
+              }
             : item
         );
       }
+
       return [...old, { ...product, quantity: 1 }];
     });
+
+    setMessage("");
+    setCartOpen(true);
   };
 
   const changeQuantity = (id, amount) => {
     setCart((old) =>
       old
-        .map((item) =>
-          item.id === id
-            ? { ...item, quantity: item.quantity + amount }
-            : item
-        )
+        .map((item) => {
+          if (item.id !== id) return item;
+
+          return {
+            ...item,
+            quantity: Math.min(
+              Math.max(item.quantity + amount, 0),
+              Number(item.stock)
+            ),
+          };
+        })
         .filter((item) => item.quantity > 0)
     );
   };
 
-  const total = cart.reduce(
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const subtotal = cart.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
     0
   );
 
-  const filtered = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase()) &&
-    (category === "All" || p.category_name === category)
-  );
-
   const checkout = async () => {
     if (!customer.trim() || !email.trim() || cart.length === 0) {
-      setMessage("Enter your name, email and add products to your cart.");
+      setMessage("Please enter your name, email and add products.");
       return;
     }
 
@@ -82,9 +148,9 @@ function App() {
           email,
           items: cart.map((item) => ({
             product_id: item.id,
-            quantity: item.quantity
-          }))
-        })
+            quantity: item.quantity,
+          })),
+        }),
       });
 
       const data = await response.json();
@@ -97,7 +163,8 @@ function App() {
       setCart([]);
       setCustomer("");
       setEmail("");
-      loadProducts();
+      setCartOpen(false);
+      await loadProducts();
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -105,88 +172,294 @@ function App() {
     }
   };
 
+  const imageFor = (product) =>
+    product.image ||
+    fallbackImages[product.category_name] ||
+    fallbackImages.Electronics;
+
   return (
-    <div>
-      <header className="header">
-        <h1>CartNova</h1>
-        <input
-          placeholder="Search products..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <h3>🛒 Cart: {cart.reduce((n, p) => n + p.quantity, 0)}</h3>
+    <div className="store">
+      <div className="top-strip">
+        Free delivery on selected products | Secure shopping demo
+      </div>
+
+      <header className="main-header">
+        <a className="brand" href="#">
+          <span className="brand-mark">C</span>
+          <span>
+            Cart<span>Nova</span>
+            <small>SMART SHOPPING</small>
+          </span>
+        </a>
+
+        <div className="search-box">
+          <span>⌕</span>
+          <input
+            type="search"
+            placeholder="Search for products, brands and more"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <button className="cart-button" onClick={() => setCartOpen(!cartOpen)}>
+          <span>🛒</span>
+          Cart
+          <b>{cartCount}</b>
+        </button>
       </header>
 
-      <nav>
-        {["All", "Mobiles", "Electronics", "Fashion", "Home"].map((c) => (
-          <button key={c} onClick={() => setCategory(c)}>{c}</button>
+      <nav className="category-nav">
+        {categories.map((item) => (
+          <button
+            key={item}
+            className={category === item ? "active" : ""}
+            onClick={() => setCategory(item)}
+          >
+            {item}
+          </button>
         ))}
       </nav>
 
-      <section className="hero">
-        <h1>Big Shopping Days</h1>
-        <h2>Great Deals. Amazing Prices.</h2>
-        <p>Welcome to CartNova online shopping.</p>
-      </section>
-
       <main>
-        <h2>Best Deals For You</h2>
-
-        {loading ? <p>Loading products...</p> : (
-          <div className="products">
-            {filtered.map((p) => (
-              <div className="product" key={p.id}>
-                {p.image ? (
-                  <img className="product-image" src={p.image} alt={p.name} />
-                ) : (
-                  <div className="emoji">🛍️</div>
-                )}
-                <h3>{p.name}</h3>
-                <p>{p.category_name}</p>
-                <h2>₹{Number(p.price).toLocaleString("en-IN")}</h2>
-                <p>⭐ {p.rating}</p>
-                <button onClick={() => addToCart(p)}>Add to Cart</button>
-              </div>
-            ))}
+        <section className="hero-banner">
+          <div className="hero-content">
+            <span className="hero-label">THE CARTNOVA SALE</span>
+            <h1>Upgrade your everyday.</h1>
+            <p>
+              Discover great products, exciting deals and everyday essentials
+              at prices you'll love.
+            </p>
+            <button
+              onClick={() => {
+                setCategory("All");
+                document.getElementById("products")?.scrollIntoView({
+                  behavior: "smooth",
+                });
+              }}
+            >
+              Explore products →
+            </button>
           </div>
-        )}
-        {!loading && filtered.length === 0 && <p>No products found.</p>}
+
+          <div className="hero-art">
+            <div className="hero-circle"></div>
+            <img
+              src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700"
+              alt="Premium headphones"
+            />
+            <div className="sale-sticker">GREAT<br />DEALS</div>
+          </div>
+        </section>
+
+        <section className="benefits">
+          <div><strong>✓</strong><span>Quality products</span></div>
+          <div><strong>↗</strong><span>Great value</span></div>
+          <div><strong>▣</strong><span>Easy ordering</span></div>
+          <div><strong>♡</strong><span>Customer focused</span></div>
+        </section>
+
+        <section className="products-section" id="products">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">HANDPICKED FOR YOU</span>
+              <h2>Explore our products</h2>
+              <p>Find something you'll love.</p>
+            </div>
+
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort products"
+            >
+              <option value="featured">Featured</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+              <option value="rating">Top Rated</option>
+            </select>
+          </div>
+
+          {loading ? (
+            <div className="loading">Loading your products...</div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="empty-products">
+              <div>⌕</div>
+              <h3>No products found</h3>
+              <p>Try another search or choose a different category.</p>
+              <button
+                onClick={() => {
+                  setSearch("");
+                  setCategory("All");
+                }}
+              >
+                Show all products
+              </button>
+            </div>
+          ) : (
+            <div className="product-grid">
+              {filteredProducts.map((product) => {
+                const oldPrice = Number(product.old_price);
+                const price = Number(product.price);
+                const discount =
+                  oldPrice > price
+                    ? Math.round(((oldPrice - price) / oldPrice) * 100)
+                    : 0;
+
+                return (
+                  <article className="product-card" key={product.id}>
+                    <div className="product-image-wrap">
+                      {discount > 0 && (
+                        <span className="discount-badge">
+                          {discount}% OFF
+                        </span>
+                      )}
+
+                      <img
+                        className="product-image"
+                        src={imageFor(product)}
+                        alt={product.name}
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.src = fallbackImages.Electronics;
+                        }}
+                      />
+                    </div>
+
+                    <div className="product-info">
+                      <span className="product-category">
+                        {product.category_name || "Shopping"}
+                      </span>
+
+                      <h3>{product.name}</h3>
+
+                      <div className="rating">
+                        <span>★ {Number(product.rating || 0).toFixed(1)}</span>
+                        <small>Customer rating</small>
+                      </div>
+
+                      <div className="price-row">
+                        <strong>₹{money(price)}</strong>
+                        {oldPrice > price && (
+                          <del>₹{money(oldPrice)}</del>
+                        )}
+                      </div>
+
+                      <p className="delivery">
+                        {Number(product.stock) > 0
+                          ? "✓ In stock"
+                          : "Currently unavailable"}
+                      </p>
+
+                      <button
+                        className="add-button"
+                        disabled={Number(product.stock) <= 0}
+                        onClick={() => addToCart(product)}
+                      >
+                        Add to Cart
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="newsletter">
+          <div>
+            <span>THE CARTNOVA EXPERIENCE</span>
+            <h2>Shopping made simple.</h2>
+            <p>Explore products and place your order in just a few clicks.</p>
+          </div>
+          <div className="newsletter-icon">CN</div>
+        </section>
       </main>
 
-      <section className="checkout">
-        <h2>Your Shopping Cart</h2>
+      <footer className="footer">
+        <div className="footer-brand">
+          Cart<span>Nova</span>
+          <p>Your everyday shopping destination.</p>
+        </div>
+        <p>© 2026 CartNova. Online shopping demonstration.</p>
+      </footer>
 
-        {cart.map((item) => (
-          <div className="cart-item" key={item.id}>
-            <span>{item.name}</span>
-            <button onClick={() => changeQuantity(item.id, -1)}>−</button>
-            <span>{item.quantity}</span>
-            <button onClick={() => changeQuantity(item.id, 1)}>+</button>
-            <span>₹{(Number(item.price) * item.quantity).toLocaleString("en-IN")}</span>
-          </div>
-        ))}
+      {cartOpen && (
+        <div className="drawer-overlay" onClick={() => setCartOpen(false)}>
+          <aside className="cart-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-heading">
+              <h2>Your Shopping Cart</h2>
+              <button onClick={() => setCartOpen(false)}>✕</button>
+            </div>
 
-        <h2>Total: ₹{total.toLocaleString("en-IN")}</h2>
+            {cart.length === 0 ? (
+              <div className="empty-cart">
+                <div>🛒</div>
+                <h3>Your cart is empty</h3>
+                <p>Add products to start shopping.</p>
+              </div>
+            ) : (
+              <>
+                <div className="cart-products">
+                  {cart.map((item) => (
+                    <div className="cart-item" key={item.id}>
+                      <img src={imageFor(item)} alt={item.name} />
+                      <div className="cart-item-info">
+                        <h4>{item.name}</h4>
+                        <strong>₹{money(item.price)}</strong>
+                        <div className="quantity-control">
+                          <button onClick={() => changeQuantity(item.id, -1)}>
+                            −
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button onClick={() => changeQuantity(item.id, 1)}>
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
 
-        <input
-          placeholder="Customer name"
-          value={customer}
-          onChange={(e) => setCustomer(e.target.value)}
-        />
-        <input
-          type="email"
-          placeholder="Email address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <button onClick={checkout} disabled={ordering}>
-          {ordering ? "Placing Order..." : "Place Order"}
-        </button>
+                <div className="cart-summary">
+                  <div className="subtotal">
+                    <span>Subtotal</span>
+                    <strong>₹{money(subtotal)}</strong>
+                  </div>
 
-        {message && <p>{message}</p>}
-      </section>
+                  <p>Delivery charges calculated separately if applicable.</p>
 
-      <footer>© 2026 CartNova | Online Shopping Demo</footer>
+                  <input
+                    placeholder="Your full name"
+                    value={customer}
+                    onChange={(e) => setCustomer(e.target.value)}
+                  />
+
+                  <input
+                    type="email"
+                    placeholder="Your email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+
+                  <button
+                    className="checkout-button"
+                    disabled={ordering}
+                    onClick={checkout}
+                  >
+                    {ordering ? "Placing order..." : "Place Order"}
+                  </button>
+
+                  {message && <p className="status-message">{message}</p>}
+                </div>
+              </>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {message && !cartOpen && (
+        <div className="toast-message">{message}</div>
+      )}
     </div>
   );
 }
