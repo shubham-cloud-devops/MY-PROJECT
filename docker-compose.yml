@@ -2,7 +2,6 @@
 services:
   database:
     image: postgres:16-alpine
-    container_name: cartnova_db
     restart: unless-stopped
     environment:
       POSTGRES_DB: cartnova
@@ -19,7 +18,6 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: cartnova_backend
     restart: unless-stopped
     environment:
       DB_NAME: cartnova
@@ -38,15 +36,12 @@ services:
   frontend:
     build:
       context: ./frontend/customer
-      dockerfile: Dockerfile
-    container_name: cartnova_frontend
     restart: unless-stopped
     depends_on:
       - backend
 
   nginx:
     image: nginx:alpine
-    container_name: cartnova_nginx
     restart: unless-stopped
     ports:
       - "80:80"
@@ -58,4 +53,6 @@ services:
 
 volumes:
   postgres_data:
+    external: true
+    name: cartnova-3tier_postgres_data
 

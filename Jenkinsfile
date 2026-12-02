@@ -2,19 +2,7 @@
 pipeline {
     agent any
 
-    environment {
-        REPO_URL = 'https://github.com/shubham-cloud-devops/MY-PROJECT.git'
-        APP_BRANCH = 'main'
-    }
-
     stages {
-        stage('Checkout') {
-            steps {
-                echo 'Checking out CartNova source code'
-                git branch: "${APP_BRANCH}", url: "${REPO_URL}"
-            }
-        }
-
         stage('Docker Check') {
             steps {
                 sh 'docker --version'
@@ -25,14 +13,16 @@ pipeline {
         stage('Build and Deploy') {
             steps {
                 sh '''
+                    set -e
                     docker compose up -d --build
                 '''
             }
         }
 
-        stage('Verify Containers') {
+        stage('Verify Deployment') {
             steps {
                 sh 'docker compose ps'
+                sh 'curl -f http://localhost/'
             }
         }
     }
