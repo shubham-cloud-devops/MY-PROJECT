@@ -1,0 +1,161 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background: #f1f3f6;
+  color: #212121;
+}
+
+.header {
+  background: #2874f0;
+  color: white;
+  padding: 15px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.header h1 {
+  font-size: 30px;
+  font-weight: bold;
+}
+
+.header input {
+  width: 45%;
+  padding: 13px;
+  border: none;
+  border-radius: 5px;
+  font-size: 15px;
+  outline: none;
+}
+
+.header h3 {
+  font-size: 18px;
+}
+
+nav {
+  background: white;
+  padding: 15px;
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  box-shadow: 0 2px 5px #ddd;
+}
+
+nav button {
+  background: white;
+  border: none;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+nav button:hover {
+  color: #2874f0;
+}
+
+.hero {
+  margin: 20px;
+  padding: 55px 25px;
+  text-align: center;
+  color: white;
+  border-radius: 8px;
+  background: linear-gradient(120deg, #2874f0, #ff8c00);
+}
+
+.hero h1 {
+  font-size: 42px;
+  margin-bottom: 12px;
+}
+
+.hero h2 {
+  margin-bottom: 12px;
+}
+
+main {
+  padding: 25px 5%;
+}
+
+main > h2 {
+  margin-bottom: 22px;
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 20px;
+}
+
+.product {
+  background: white;
+  padding: 22px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 8px #ddd;
+  transition: transform 0.2s;
+}
+
+.product:hover {
+  transform: translateY(-5px);
+}
+
+.emoji {
+  font-size: 75px;
+  padding: 20px;
+}
+
+.product h3 {
+  margin: 12px 0;
+}
+
+.product h2 {
+  color: #388e3c;
+  margin: 12px 0;
+}
+
+.product button {
+  background: #fb641b;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 12px 25px;
+  cursor: pointer;
+  font-weight: bold;
+  width: 100%;
+}
+
+.product button:hover {
+  background: #e85b16;
+}
+
+footer {
+  margin-top: 30px;
+  padding: 25px;
+  background: #172337;
+  color: white;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .header {
+    justify-content: center;
+  }
+
+  .header input {
+    width: 100%;
+  }
+
+  .hero h1 {
+    font-size: 30px;
+  }
+}
+
