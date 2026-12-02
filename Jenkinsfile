@@ -5,24 +5,35 @@ pipeline {
     stages {
         stage('Docker Check') {
             steps {
-                sh 'docker --version'
-                sh 'docker compose version'
+                sh '''
+                    docker --version
+                    docker compose version
+                '''
             }
         }
 
-        stage('Build and Deploy') {
+        stage('Build Images') {
             steps {
                 sh '''
-                    set -e
-                    docker compose up -d --build
+                    docker compose build backend frontend
+                '''
+            }
+        }
+
+        stage('Deploy Backend and Frontend') {
+            steps {
+                sh '''
+                    docker compose up -d --no-deps backend frontend
                 '''
             }
         }
 
         stage('Verify Deployment') {
             steps {
-                sh 'docker compose ps'
-                sh 'curl -f http://localhost/'
+                sh '''
+                    docker compose ps
+                    curl -f http://localhost/
+                '''
             }
         }
     }
