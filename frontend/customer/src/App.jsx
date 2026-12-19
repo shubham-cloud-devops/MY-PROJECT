@@ -172,10 +172,32 @@ function App() {
     }
   };
 
-  const imageFor = (product) =>
-    product.image ||
-    fallbackImages[product.category_name] ||
-    fallbackImages.Electronics;
+  const imageFor = (product) => {
+    const name = (product.name || "").toLowerCase();
+
+    // Clean catalogue photographs without embedded product labels
+    if (name.includes("camera")) {
+      return "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&q=85";
+    }
+
+    if (name.includes("flowerpot") || name.includes("flower pot")) {
+      return "https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=800&q=85";
+    }
+
+    if (/\b(women|womens|woman|female|ladies)\b/.test(name)) {
+      return product.image ||
+        fallbackImages[product.category_name] ||
+        fallbackImages.Electronics;
+    }
+
+    if (/\b(men|mens|male)\b/.test(name) || name.includes("white shirt")) {
+      return "https://images.unsplash.com/photo-1617137968427-85924c800a22?w=800&q=85";
+    }
+
+    return product.image ||
+      fallbackImages[product.category_name] ||
+      fallbackImages.Electronics;
+  };
 
   return (
     <div className="store">
