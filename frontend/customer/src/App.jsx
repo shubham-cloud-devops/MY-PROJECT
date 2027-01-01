@@ -19,6 +19,8 @@ const money = (value) =>
 function App() {
   const [products, setProducts] = useState([]);
   const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [showWishlist, setShowWishlist] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [customer, setCustomer] = useState("");
@@ -56,10 +58,10 @@ function App() {
   ];
 
   const filteredProducts = useMemo(() => {
-    let result = products.filter((product) => {
-      const matchesSearch = product.name
-        .toLowerCase()
-        .includes(search.toLowerCase());
+    const sourceProducts = showWishlist ? products.filter((product) => wishlist.includes(product.id)) : products;
+    let result = sourceProducts.filter((product) => {
+      const searchableText = (product.name || "") + " " + (product.description || "") + " " + (product.category_name || "");
+      const matchesSearch = searchableText.toLowerCase().includes(search.toLowerCase());
 
       const matchesCategory =
         category === "All" || product.category_name === category;
@@ -76,7 +78,11 @@ function App() {
     }
 
     return result;
-  }, [products, search, category, sort]);
+  }, [products, search, category, sort, wishlist, showWishlist]);
+
+  const toggleWishlist = (productId) => {
+    setWishlist((current) => current.includes(productId) ? current.filter((id) => id !== productId) : [...current, productId]);
+  };
 
   const addToCart = (product) => {
     if (Number(product.stock) <= 0) {
@@ -224,6 +230,10 @@ function App() {
           />
         </div>
 
+        <button className={"wishlist-header-button " + (showWishlist ? "selected" : "")} onClick={() => setShowWishlist((value) => !value)} aria-pressed={showWishlist}>
+          ♡ Wishlist <b>{wishlist.length}</b>
+        </button>
+
         <button className="cart-button" onClick={() => setCartOpen(!cartOpen)}>
           <span>🛒</span>
           Cart
@@ -284,9 +294,9 @@ function App() {
         <section className="products-section" id="products">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">HANDPICKED FOR YOU</span>
-              <h2>Explore our products</h2>
-              <p>Find something you'll love.</p>
+              <span className="eyebrow">{showWishlist ? "YOUR SAVED ITEMS" : "HANDPICKED FOR YOU"}</span>
+              <h2>{showWishlist ? "Your wishlist" : "Explore our products"}</h2>
+              <p>{showWishlist ? "Products you saved for later." : "Find something you will love."}</p>
             </div>
 
             <select
@@ -306,8 +316,8 @@ function App() {
           ) : filteredProducts.length === 0 ? (
             <div className="empty-products">
               <div>⌕</div>
-              <h3>No products found</h3>
-              <p>Try another search or choose a different category.</p>
+              <h3>{showWishlist ? "Your wishlist is empty" : "No products found"}</h3>
+              <p>{showWishlist ? "Tap the heart on a product to save it here." : "Try another search or choose a different category."}</p>
               <button
                 onClick={() => {
                   setSearch("");
@@ -336,6 +346,7 @@ function App() {
                         </span>
                       )}
 
+                      <button className={"wishlist-button " + (wishlist.includes(product.id) ? "saved" : "")} onClick={() => toggleWishlist(product.id)} aria-label={wishlist.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={wishlist.includes(product.id)}>{wishlist.includes(product.id) ? "♥" : "♡"}</button>
                       <img
                         className="product-image"
                         src={imageFor(product)}
