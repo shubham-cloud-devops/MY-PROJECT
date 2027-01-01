@@ -803,3 +803,62 @@ main {
   }
 }
 
+
+
+/* Catalogue and wishlist enhancements */
+.catalogue-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wishlist-filter {
+  border: 1px solid #e2e7ef;
+  background: #fff;
+  color: #526075;
+  border-radius: 7px;
+  padding: 11px 14px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.wishlist-filter.active {
+  color: #d52d59;
+  background: #fff0f3;
+  border-color: #ffd1dc;
+}
+.product-image-wrap {
+  position: relative;
+}
+.wishlist-button {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  width: 35px;
+  height: 35px;
+  border: 1px solid #e7ebf1;
+  border-radius: 50%;
+  background: rgba(255,255,255,.96);
+  color: #697589;
+  font-size: 21px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(20,35,60,.08);
+}
+.wishlist-button.selected {
+  color: #e12d5b;
+  border-color: #ffd1dc;
+  background: #fff0f3;
+}
+.wishlist-button:hover {
+  transform: scale(1.06);
+}
+@media (max-width: 650px) {
+  .catalogue-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .catalogue-controls select {
+    max-width: 58%;
+  }
+}

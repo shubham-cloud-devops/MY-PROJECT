@@ -28,6 +28,8 @@ function App() {
   const [ordering, setOrdering] = useState(false);
   const [sort, setSort] = useState("featured");
   const [cartOpen, setCartOpen] = useState(false);
+  const [wishlist, setWishlist] = useState([]);
+  const [wishlistOnly, setWishlistOnly] = useState(false);
 
   const loadProducts = async () => {
     try {
@@ -57,14 +59,14 @@ function App() {
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
-      const matchesSearch = product.name
-        .toLowerCase()
-        .includes(search.toLowerCase());
+      const searchText = `${product.name || ""} ${product.description || ""} ${product.category_name || ""}`.toLowerCase();
+      const matchesSearch = searchText.includes(search.toLowerCase());
+      const matchesWishlist = !wishlistOnly || wishlist.includes(product.id);
 
       const matchesCategory =
         category === "All" || product.category_name === category;
 
-      return matchesSearch && matchesCategory;
+      return matchesSearch && matchesCategory && matchesWishlist;
     });
 
     if (sort === "low") {
@@ -76,7 +78,15 @@ function App() {
     }
 
     return result;
-  }, [products, search, category, sort]);
+  }, [products, search, category, sort, wishlist, wishlistOnly]);
+
+  const toggleWishlist = (productId) => {
+    setWishlist((current) =>
+      current.includes(productId)
+        ? current.filter((id) => id !== productId)
+        : [...current, productId]
+    );
+  };
 
   const addToCart = (product) => {
     if (Number(product.stock) <= 0) {
@@ -289,7 +299,15 @@ function App() {
               <p>Find something you'll love.</p>
             </div>
 
-            <select
+            <div className="catalogue-controls">
+              <button
+                className={`wishlist-filter ${wishlistOnly ? "active" : ""}`}
+                onClick={() => setWishlistOnly((value) => !value)}
+                aria-pressed={wishlistOnly}
+              >
+                ♥ Wishlist ({wishlist.length})
+              </button>
+              <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
               aria-label="Sort products"
@@ -298,7 +316,8 @@ function App() {
               <option value="low">Price: Low to High</option>
               <option value="high">Price: High to Low</option>
               <option value="rating">Top Rated</option>
-            </select>
+              </select>
+            </div>
           </div>
 
           {loading ? (
@@ -312,6 +331,7 @@ function App() {
                 onClick={() => {
                   setSearch("");
                   setCategory("All");
+                  setWishlistOnly(false);
                 }}
               >
                 Show all products
@@ -330,6 +350,14 @@ function App() {
                 return (
                   <article className="product-card" key={product.id}>
                     <div className="product-image-wrap">
+                      <button
+                        className={`wishlist-button ${wishlist.includes(product.id) ? "selected" : ""}`}
+                        onClick={() => toggleWishlist(product.id)}
+                        aria-label={wishlist.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"}
+                        aria-pressed={wishlist.includes(product.id)}
+                      >
+                        {wishlist.includes(product.id) ? "♥" : "♡"}
+                      </button>
                       {discount > 0 && (
                         <span className="discount-badge">
                           {discount}% OFF
