@@ -1,0 +1,36 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+
+  - job_name: cartnova-ec2
+    ec2_sd_configs:
+      - region: ap-south-1
+        port: 9100
+        refresh_interval: 30s
+        filters:
+          - name: instance-state-name
+            values:
+              - running
+          - name: tag:Project
+            values:
+              - CartNova
+
+    relabel_configs:
+      - source_labels:
+          - __meta_ec2_instance_id
+        target_label: instance_id
+
+      - source_labels:
+          - __meta_ec2_tag_Name
+        target_label: instance_name
+
+      - source_labels:
+          - __meta_ec2_availability_zone
+        target_label: availability_zone
